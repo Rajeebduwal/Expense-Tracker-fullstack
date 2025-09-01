@@ -2,666 +2,452 @@ const CustomNaiveBayes = require("./CustomNaiveBayes");
 
 class ItemCategorizer {
   constructor() {
-    this.classifier = new CustomNaiveBayes();
-    this.categories = [
+    this.expenseCategories = [
       "food",
-      "clothing",
-      "electronics",
       "transport",
       "entertainment",
-      "utilities",
-      "healthcare",
+      "shopping",
+      "health",
       "education",
-      "groceries",
-      "other",
-      "salary",
-      "business",
-      "investment",
-      "gift",
-      "rental_income",
-      "freelance",
-      "bonus",
-      "interest",
-      "dividend",
-      "refund",
+      "bills",
+      "rental",
+      "travel",
+      "others",
     ];
-    this.trainingData = this.createTrainingData();
-    this.trainClassifier();
+
+    this.incomeCategories = [
+      "salary",
+      "bonus",
+      "business",
+      "rental_income",
+      "investment",
+      "freelance",
+      "refund",
+      "others",
+    ];
+
+    // Two separate classifiers
+    this.expenseClassifier = new CustomNaiveBayes();
+    this.incomeClassifier = new CustomNaiveBayes();
+
+    // Training data
+    this.expenseTrainingData = this.createExpenseTrainingData();
+    this.incomeTrainingData = this.createIncomeTrainingData();
+
+    this.trainClassifiers();
   }
 
-  createTrainingData() {
+  // --- Training data split ---
+  createExpenseTrainingData() {
     return {
       food: [
-        "coffee tea latte cappuccino espresso mocha americano",
-        "coke pepsi soda cola sprite fanta dr pepper",
-        "pizza burger sandwich hotdog taco burrito sushi",
-        "pasta steak chicken fish beef pork lamb",
-        "bread cake cookie donut muffin croissant pastry",
-        "rice noodles pasta spaghetti macaroni lasagna",
-        "apple banana orange grape strawberry blueberry",
-        "milk cheese yogurt butter cream ice cream",
-        "beer wine whiskey vodka rum gin tequila",
-        "restaurant cafe diner fast food takeout delivery",
-        "breakfast lunch dinner snack meal food dining",
-      ],
-      clothing: [
-        "shirt t-shirt blouse sweater jacket coat blazer",
-        "pants jeans trousers shorts skirt dress gown",
-        "shoes boots sneakers sandals heels flats loafers",
-        "hat cap beanie scarf gloves socks underwear",
-        "dress shirt polo shirt hoodie sweatshirt cardigan",
-        "suit tie belt wallet purse bag backpack",
-        "jewelry necklace bracelet ring earrings watch",
-        "coat jacket blazer vest sweater hoodie",
-        "jeans pants trousers shorts skirt dress",
-        "shoes boots sneakers sandals heels flats",
-      ],
-      electronics: [
-        "phone smartphone iphone android samsung apple",
-        "laptop computer desktop macbook dell hp lenovo",
-        "tablet ipad android tablet kindle fire",
-        "tv television monitor screen display led oled",
-        "headphones earbuds speaker bluetooth wireless",
-        "camera video camera webcam microphone",
-        "charger cable usb lightning hdmi vga",
-        "keyboard mouse mousepad gaming controller",
-        "printer scanner fax machine copier",
-        "router modem wifi internet network",
-      ],
-      transport: [
-        "uber lyft taxi cab ride fare gas fuel",
-        "bus train metro subway tram trolley",
-        "gasoline petrol diesel fuel station pump",
-        "parking ticket toll fee bridge tunnel",
-        "car rental bike rental scooter rental",
-        "airplane flight ticket airport terminal",
-        "bicycle bike motorcycle scooter",
-        "shell exxon bp citgo marathon sunoco",
-      ],
-      entertainment: [
-        "movie cinema theater concert show ticket",
-        "netflix spotify hulu disney plus amazon prime",
-        "game gaming xbox playstation nintendo switch",
-        "book magazine newspaper comic novel",
-        "bowling alley arcade casino amusement park",
-        "museum gallery exhibition art display",
-        "music album song cd vinyl record",
-        "dvd blu-ray streaming video rental",
-      ],
-      utilities: [
-        "electricity electric power energy bill",
-        "water gas heating cooling utility bill",
-        "internet wifi broadband cable phone service",
-        "at&t verizon comcast spectrum xfinity",
-        "phone mobile cellular service plan",
-        "cable tv satellite dish television service",
-      ],
-      healthcare: [
-        "pharmacy medicine prescription drug pill",
-        "cvs walgreens rite aid medical clinic",
-        "doctor dentist optometrist hospital visit",
-        "vitamin supplement medicine pill tablet",
-        "bandage bandaid ointment cream lotion",
-        "medical supply equipment device tool",
-      ],
-      education: [
-        "book textbook course material school supply",
-        "university college school tuition fee",
-        "library bookstore education training course",
-        "pen pencil paper notebook folder binder",
-        "calculator ruler compass protractor",
-        "software app program application tool",
-      ],
-      groceries: [
-        "milk bread eggs butter cheese yogurt",
-        "apple banana orange grape strawberry",
-        "carrot potato onion tomato lettuce spinach",
-        "rice pasta cereal oatmeal granola",
-        "chicken beef pork fish meat protein",
-        "kroger safeway albertsons publix whole foods",
-        "supermarket grocery store food market",
-        "cereal snack chip cookie candy chocolate",
-      ],
-      salary: [
-        "salary",
-        "paycheck",
-        "pay",
-        "monthly salary",
-        "wages",
-        "paystub",
-        "employment income",
-        "job pay",
-        "office salary",
-        "direct deposit",
-      ],
-      business: [
-        "business income revenue profit sales turnover",
-        "self employed entrepreneur shop earnings",
-        "company income trade income commerce",
-      ],
-      investment: [
-        "investment return capital gain portfolio",
-        "stocks bonds mutual funds etf crypto",
-        "real estate investment asset appreciation",
-      ],
-      gift: [
-        "gift received donation present money",
-        "cash gift birthday gift wedding gift",
-      ],
-      rental_income: [
-        "rental rent landlord tenant lease payment",
-        "apartment rent house rental property income",
-      ],
-      freelance: [
-        "freelance",
-        "freelancer",
-        "freelancing",
-        "contract work",
-        "gig work",
-        "side hustle",
-        "upwork",
-        "fiverr",
-        "remote project",
-      ],
-      bonus: [
-        "bonus incentive reward commission extra pay",
-        "holiday bonus annual bonus performance bonus",
-      ],
-      interest: [
-        "bank interest savings account interest income",
-        "loan interest credit interest deposit return",
-      ],
-      dividend: [
-        "stock dividend payout shares equity income",
-        "mutual fund dividend distribution",
-      ],
-      refund: [
-        "tax refund cashback money back reimbursement",
-        "overpayment refund return compensation",
-      ],
-    };
-  }
-
-  trainClassifier() {
-    console.log("Training Custom Item Categorizer...");
-
-    // Train with category-specific data
-    for (const [category, texts] of Object.entries(this.trainingData)) {
-      for (const text of texts) {
-        this.classifier.addDocument(text, category);
-      }
-    }
-
-    // Add individual item training for better accuracy
-    const itemTrainingData = {
-      food: [
+        "food",
+        "meal",
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack",
+        "groceries",
+        "supermarket",
+        "cafe",
+        "restaurant",
+        "drinks",
+        "beverage",
         "coffee",
-        "coke",
         "tea",
-        "latte",
         "pizza",
         "burger",
-        "sandwich",
-        "pasta",
-        "steak",
         "chicken",
-        "rice",
-        "bread",
-        "cake",
-        "cookie",
-        "apple",
-        "banana",
+        "fruits",
+        "vegetables",
+        "dairy",
         "milk",
-        "cheese",
-        "beer",
-        "wine",
-        "whiskey",
-        "vodka",
-        "rum",
-        "gin",
-        "tequila",
-        "soda",
-        "cola",
-        "sprite",
-        "fanta",
-        "dr pepper",
-        "pepsi",
-      ],
-      clothing: [
-        "shirt",
-        "t-shirt",
-        "blouse",
-        "sweater",
-        "jacket",
-        "coat",
-        "blazer",
-        "pants",
-        "jeans",
-        "trousers",
-        "shorts",
-        "skirt",
-        "dress",
-        "gown",
-        "shoes",
-        "boots",
-        "sneakers",
-        "sandals",
-        "heels",
-        "flats",
-        "loafers",
-        "hat",
-        "cap",
-        "beanie",
-        "scarf",
-        "gloves",
-        "socks",
-        "underwear",
-        "dress shirt",
-        "polo shirt",
-        "hoodie",
-        "sweatshirt",
-        "cardigan",
-        "suit",
-        "tie",
-        "belt",
-        "wallet",
-        "purse",
-        "bag",
-        "backpack",
-        "jewelry",
-        "necklace",
-        "bracelet",
-        "ring",
-        "earrings",
-        "watch",
-        "vest",
-      ],
-      electronics: [
-        "phone",
-        "smartphone",
-        "iphone",
-        "android",
-        "samsung",
-        "apple",
-        "laptop",
-        "computer",
-        "desktop",
-        "macbook",
-        "dell",
-        "hp",
-        "lenovo",
-        "tablet",
-        "ipad",
-        "kindle",
-        "fire",
-        "tv",
-        "television",
-        "monitor",
-        "screen",
-        "display",
-        "led",
-        "oled",
-        "headphones",
-        "earbuds",
-        "speaker",
-        "bluetooth",
-        "wireless",
-        "camera",
-        "video camera",
-        "webcam",
-        "microphone",
-        "charger",
-        "cable",
-        "usb",
-        "lightning",
-        "hdmi",
-        "vga",
-        "keyboard",
-        "mouse",
-        "mousepad",
-        "gaming controller",
-        "printer",
-        "scanner",
-        "fax machine",
-        "copier",
-        "router",
-        "modem",
-        "wifi",
-        "internet",
-        "network",
+        "bread",
+        "rice",
+        "oil",
+        "meat",
       ],
       transport: [
+        "bus",
+        "taxi",
+        "train",
+        "cab",
         "uber",
         "lyft",
-        "taxi",
-        "cab",
-        "ride",
-        "fare",
-        "gas",
         "fuel",
-        "bus",
-        "train",
-        "metro",
-        "subway",
-        "tram",
-        "trolley",
-        "gasoline",
         "petrol",
         "diesel",
-        "station",
-        "pump",
+        "gasoline",
+        "subway",
+        "metro",
+        "tram",
         "parking",
-        "ticket",
         "toll",
-        "fee",
-        "bridge",
-        "tunnel",
-        "car rental",
-        "bike rental",
-        "scooter rental",
-        "airplane",
-        "flight",
-        "airport",
-        "terminal",
-        "bicycle",
+        "car service",
         "bike",
-        "motorcycle",
-        "scooter",
-        "shell",
-        "exxon",
-        "bp",
-        "citgo",
-        "marathon",
-        "sunoco",
+        "bicycle",
+        "airfare",
+        "flight",
+        "plane ticket",
+        "travel pass",
+        "ride",
+        "journey",
+        "transport",
       ],
       entertainment: [
         "movie",
         "cinema",
-        "theater",
-        "concert",
-        "show",
-        "ticket",
         "netflix",
         "spotify",
-        "hulu",
-        "disney plus",
-        "amazon prime",
+        "concert",
         "game",
-        "gaming",
-        "xbox",
-        "playstation",
-        "nintendo switch",
-        "book",
-        "magazine",
-        "newspaper",
-        "comic",
-        "novel",
-        "bowling alley",
-        "arcade",
-        "casino",
+        "theatre",
         "amusement park",
-        "museum",
-        "gallery",
-        "exhibition",
-        "art",
-        "display",
+        "outing",
+        "fun",
+        "party",
+        "show",
+        "tickets",
         "music",
-        "album",
-        "song",
-        "cd",
-        "vinyl",
-        "record",
-        "dvd",
-        "blu-ray",
-        "streaming",
-        "video",
-        "rental",
+        "series",
+        "prime video",
+        "disney",
+        "gaming",
+        "club",
+        "bar",
       ],
-      utilities: [
-        "electricity",
-        "electric",
-        "power",
-        "energy",
-        "bill",
-        "water",
-        "gas",
-        "heating",
-        "cooling",
-        "utility",
-        "internet",
-        "wifi",
-        "broadband",
-        "cable",
-        "phone service",
-        "at&t",
-        "verizon",
-        "comcast",
-        "spectrum",
-        "xfinity",
+      shopping: [
+        "shopping",
+        "clothes",
+        "dress",
+        "shoes",
+        "jeans",
+        "tshirt",
+        "electronics",
+        "gadget",
         "mobile",
-        "cellular",
-        "service plan",
-        "cable tv",
-        "satellite",
-        "dish",
-        "television service",
+        "laptop",
+        "headphones",
+        "amazon",
+        "flipkart",
+        "ebay",
+        "mall",
+        "furniture",
+        "accessories",
+        "jewelry",
+        "watch",
+        "bag",
+        "outfit",
+        "cosmetics",
+        "makeup",
       ],
-      healthcare: [
-        "pharmacy",
-        "medicine",
-        "prescription",
-        "drug",
-        "pill",
-        "cvs",
-        "walgreens",
-        "rite aid",
-        "medical clinic",
-        "doctor",
-        "dentist",
-        "optometrist",
+      health: [
         "hospital",
-        "visit",
-        "vitamin",
-        "supplement",
+        "doctor",
+        "medicine",
+        "pharmacy",
+        "chemist",
+        "clinic",
+        "dentist",
+        "surgery",
+        "checkup",
+        "therapy",
+        "vitamins",
+        "insurance",
+        "eye test",
+        "optician",
+        "glasses",
+        "spectacles",
+        "healthcare",
+        "medical",
+        "treatment",
         "tablet",
-        "bandage",
-        "bandaid",
-        "ointment",
-        "cream",
-        "lotion",
-        "medical supply",
-        "equipment",
-        "device",
-        "tool",
+        "capsule",
       ],
       education: [
-        "book",
-        "textbook",
-        "course material",
-        "school supply",
-        "university",
-        "college",
         "school",
-        "tuition",
-        "fee",
-        "library",
-        "bookstore",
-        "education",
-        "training",
+        "college",
+        "university",
+        "books",
         "course",
+        "tuition",
+        "exam",
+        "coaching",
+        "stationery",
+        "notebook",
         "pen",
         "pencil",
-        "paper",
-        "notebook",
-        "folder",
-        "binder",
-        "calculator",
-        "ruler",
-        "compass",
-        "protractor",
-        "software",
-        "app",
-        "program",
-        "application",
-        "tool",
+        "training",
+        "online class",
+        "certification",
+        "fees",
+        "textbook",
+        "assignment",
+        "lecture",
       ],
-      groceries: [
-        "milk",
-        "bread",
-        "eggs",
-        "butter",
-        "cheese",
-        "yogurt",
-        "apple",
-        "banana",
-        "orange",
-        "grape",
-        "strawberry",
-        "carrot",
-        "potato",
-        "onion",
-        "tomato",
-        "lettuce",
-        "spinach",
-        "rice",
-        "pasta",
-        "cereal",
-        "oatmeal",
-        "granola",
-        "chicken",
-        "beef",
-        "pork",
-        "fish",
-        "meat",
-        "protein",
-        "kroger",
-        "safeway",
-        "albertsons",
-        "publix",
-        "whole foods",
-        "supermarket",
-        "grocery store",
-        "food market",
-        "snack",
-        "chip",
-        "cookie",
-        "candy",
-        "chocolate",
+      bills: [
+        "electricity",
+        "water bill",
+        "gas bill",
+        "internet",
+        "wifi",
+        "mobile bill",
+        "phone bill",
+        "recharge",
+        "cable",
+        "tv",
+        "net bill",
+        "subscription",
+        "utility",
+        "electric bill",
+        "postpaid",
+        "prepaid",
+        "gas connection",
       ],
+      rental: [
+        "rent",
+        "house rent",
+        "room rent",
+        "apartment rent",
+        "flat rent",
+        "lease",
+        "tenant",
+        "monthly rent",
+        "property rent",
+        "rent payment",
+        "office rent",
+        "shop rent",
+        "warehouse rent",
+        "home rent",
+        "hostel rent",
+        "land rent",
+      ],
+      travel: [
+        "trip",
+        "holiday",
+        "vacation",
+        "hotel",
+        "resort",
+        "tour",
+        "tour bus",
+        "flight",
+        "plane",
+        "airfare",
+        "luggage",
+        "tourism",
+        "sightseeing",
+        "cruise",
+        "visa",
+        "passport",
+        "road trip",
+        "weekend getaway",
+        "travel expense",
+        "stay",
+        "bus tour",
+      ],
+      others: [
+        "gift",
+        "donation",
+        "charity",
+        "festival",
+        "wedding",
+        "birthday",
+        "miscellaneous",
+        "other",
+        "general expense",
+        "unknown",
+        "support expense",
+        "help",
+        "uncategorized",
+      ],
+    };
+  }
+
+  createIncomeTrainingData() {
+    return {
       salary: [
         "salary",
         "paycheck",
         "wages",
-        "income",
-        "job",
-        "payment",
-        "paystub",
-        "compensation",
-      ],
-      business: [
-        "business",
-        "revenue",
-        "profit",
-        "sales",
-        "turnover",
-        "self employed",
-        "entrepreneur",
-        "shop",
-      ],
-      investment: [
-        "investment",
-        "capital gain",
-        "portfolio",
-        "stocks",
-        "bonds",
-        "mutual fund",
-        "etf",
-        "crypto",
-        "real estate",
-      ],
-      gift: [
-        "gift",
-        "donation",
-        "present",
-        "cash gift",
-        "birthday gift",
-        "wedding gift",
-      ],
-      rental: [
-        "rent",
-        "rental",
-        "landlord",
-        "tenant",
-        "lease",
-        "apartment",
-        "property income",
-      ],
-      freelance: [
-        "freelance",
-        "contract",
-        "gig",
-        "project",
-        "upwork",
-        "fiverr",
-        "freelancer",
-        "side hustle",
-        "freelancing",
+        "monthly salary",
+        "job income",
+        "office pay",
+        "basic pay",
+        "stipend",
+        "allowance",
+        "monthly pay",
+        "payroll",
+        "net salary",
       ],
       bonus: [
         "bonus",
         "incentive",
         "reward",
         "commission",
+        "performance bonus",
         "extra pay",
         "holiday bonus",
-        "performance bonus",
+        "year-end bonus",
+        "performance reward",
+        "profit share",
       ],
-      interest: [
+      business: [
+        "business",
+        "sales",
+        "profit",
+        "revenue",
+        "trade",
+        "deal",
+        "partnership income",
+        "client payment",
+        "invoice cleared",
+        "shop income",
+        "store sales",
+        "service income",
+      ],
+      rental_income: [
+        "rental income",
+        "rent received",
+        "tenant payment",
+        "lease income",
+        "apartment income",
+        "property rent",
+        "room rent income",
+        "rent",
+        "land rent",
+        "flat income",
+        "house income",
+        "building rent",
+      ],
+      investment: [
+        "investment",
         "interest",
-        "bank interest",
-        "savings account",
-        "loan interest",
-        "deposit return",
-      ],
-      dividend: [
         "dividend",
-        "stock dividend",
-        "payout",
+        "stocks",
         "shares",
-        "equity income",
-        "distribution",
+        "mutual fund",
+        "capital gain",
+        "bond income",
+        "crypto profit",
+        "trading profit",
+        "equity",
+        "fund return",
+      ],
+      freelance: [
+        "freelance",
+        "gig",
+        "project payment",
+        "contract work",
+        "side job",
+        "upwork",
+        "fiverr",
+        "remote work",
+        "part time job",
+        "freelancing",
+        "online project",
+        "consulting fee",
       ],
       refund: [
         "refund",
-        "tax refund",
         "cashback",
+        "rebate",
+        "returned amount",
         "reimbursement",
-        "money back",
         "overpayment return",
+        "return",
+        "failed order refund",
+      ],
+      others: [
+        "gift income",
+        "donation received",
+        "support",
+        "pocket money",
+        "miscellaneous income",
+        "help received",
+        "aid",
+        "transfer received",
+        "unknown income",
+        "uncategorized income",
       ],
     };
-
-    for (const [category, items] of Object.entries(itemTrainingData)) {
-      for (const item of items) {
-        this.classifier.addDocument(item, category);
-      }
-    }
-
-    this.classifier.train();
-    console.log("Custom Item Categorizer training completed!");
   }
 
-  categorizeItem(itemName) {
+  trainClassifiers() {
+    console.log("Training expense and income classifiers...");
+
+    for (const [category, texts] of Object.entries(this.expenseTrainingData)) {
+      for (const text of texts)
+        this.expenseClassifier.addDocument(text, category);
+    }
+
+    for (const [category, texts] of Object.entries(this.incomeTrainingData)) {
+      for (const text of texts)
+        this.incomeClassifier.addDocument(text, category);
+    }
+
+    this.expenseClassifier.train();
+    this.incomeClassifier.train();
+    console.log("Training completed!");
+  }
+
+  // --- Keyword-based pipeline detection ---
+  isIncomeRelated(title) {
+    const incomeKeywords = [
+      "salary",
+      "paycheck",
+      "wages",
+      "bonus",
+      "refund",
+      "dividend",
+      "interest",
+      "freelance",
+      "investment",
+      "business",
+      "rental income",
+      "rent received",
+    ];
+    const t = title.toLowerCase();
+    return incomeKeywords.some((k) => t.includes(k));
+  }
+
+  categorizeItem(title) {
     try {
-      const result = this.classifier.classify(itemName);
+      const lowerTitle = title.toLowerCase();
+
+      // ✅ Exact keyword detection first
+      for (const [category, keywords] of Object.entries({
+        ...this.expenseTrainingData,
+        ...this.incomeTrainingData,
+      })) {
+        if (keywords.some((k) => lowerTitle.includes(k.toLowerCase()))) {
+          return {
+            category,
+            confidence: 1,
+            allClassifications: [{ label: category, value: 1 }],
+          };
+        }
+      }
+
+      // ✅ Decide pipeline (income vs expense)
+      const isIncome = this.isIncomeRelated(title);
+      const classifier = isIncome
+        ? this.incomeClassifier
+        : this.expenseClassifier;
+
+      const result = classifier.classify(title);
+
+      if (result.confidence < 0.25) {
+        return {
+          category: "other",
+          confidence: result.confidence,
+          allClassifications: result.allClassifications,
+        };
+      }
+
       return result;
-    } catch (error) {
-      console.error("Error in categorization:", error);
-      return {
-        category: "other",
-        confidence: 0,
-        allClassifications: [],
-      };
+    } catch (err) {
+      console.error("Error in categorization:", err);
+      return { category: "other", confidence: 0, allClassifications: [] };
     }
   }
 
@@ -670,21 +456,21 @@ class ItemCategorizer {
     const categorySummary = {};
 
     for (const item of items) {
-      const categorization = this.categorizeItem(item.title);
+      const categorization = this.categorizeItem(item.title); // new pipeline-aware classifier
 
       const data = {
         user: userId, // associate with logged-in user
         title: item.title, // use item name as title
         amount: Number(item.amount), // map price -> amount
         category: categorization.category, // assign categorized category
-        description: item.description, // simple description
-        date: item.date, // default: current date
-        confidence: categorization.confidence, // optional (not in schema unless you add)
+        description: item.description || "", // simple description
+        date: item.date || new Date(), // fallback current date
+        confidence: categorization.confidence, // optional
       };
 
       datas.push(data);
 
-      // Build category summary (optional)
+      // Build category summary
       if (!categorySummary[categorization.category]) {
         categorySummary[categorization.category] = {
           totalAmount: 0,
@@ -692,10 +478,12 @@ class ItemCategorizer {
         };
       }
 
-      categorySummary[categorization.category].totalAmount += item.amount;
+      categorySummary[categorization.category].totalAmount += Number(
+        item.amount
+      );
       categorySummary[categorization.category].items.push({
         title: item.title,
-        amount: item.amount,
+        amount: Number(item.amount),
         confidence: categorization.confidence,
       });
     }
@@ -704,26 +492,8 @@ class ItemCategorizer {
       datas,
       summary: categorySummary,
       totalItems: items.length,
-      totalAmount: items.reduce((sum, item) => sum + item.amount, 0),
+      totalAmount: items.reduce((sum, item) => sum + Number(item.amount), 0),
     };
-  }
-
-  getAllCategories() {
-    return this.categories;
-  }
-
-  getCategoryKeywords(category) {
-    return this.trainingData[category] || [];
-  }
-
-  // Get classifier statistics
-  getClassifierStats() {
-    return this.classifier.getCategoryStats();
-  }
-
-  // Get vocabulary
-  getVocabulary() {
-    return this.classifier.getVocabulary();
   }
 }
 
